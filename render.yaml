@@ -1,22 +1,9 @@
-# Render Blueprint 部署配置（也可在控制台手动创建 Web Service，参数与下面保持一致）
-# 文档：https://render.com/docs/blueprint-spec
 services:
   - type: web
-    name: douyin-tripartite-spi
-    runtime: node
+    name: douyinspi
+    runtime: python
     plan: free
     region: singapore
-    branch: main
-    buildCommand: npm install
-    startCommand: npm start
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT
     healthCheckPath: /health
-    autoDeploy: true
-    envVars:
-      - key: CLIENT_KEY
-        sync: false # 在 Render 控制台手动填写，不写入仓库
-      - key: CLIENT_SECRET
-        sync: false
-      - key: VERIFY_SIGN
-        value: "true"
-      - key: ADMIN_TOKEN
-        sync: false
