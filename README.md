@@ -117,6 +117,56 @@ npm test               # 运行自测
 
 也支持使用仓库内的 `render.yaml` 通过 Blueprint 一键创建（环境变量仍需在控制台补填）。
 
+## 线上测试
+
+假设服务地址为 `https://douyinspi.onrender.com`。
+
+**1. 浏览器直接测 GET 接口**（无需工具）
+
+- 打开 `https://douyinspi.onrender.com/health` 应返回 `{"status":"ok",...}`
+- 打开 `https://douyinspi.onrender.com/` 可看服务与接口清单
+
+**2. 用 curl 测 POST 接口**（当前 `VERIFY_SIGN=false` 联调模式可直接调用）
+
+```bash
+# 预下单
+curl -X POST https://douyinspi.onrender.com/spi/pre-create-order \
+  -H "content-type: application/json" \
+  -d '{"order_id":"demo_001","sku_id":"sku_1","third_product_id":"tp_1","third_sku_id":"tsku_1","count":2,"order_type":21,"original_amount":9900,"merchant_discount_amount":0,"currency_code":"CNY"}'
+
+# 发券
+curl -X POST https://douyinspi.onrender.com/spi/tripartite-code \
+  -H "content-type: application/json" \
+  -d '{"order_id":"demo_001","open_id":"open_abc","sku_id":"sku_1","third_sku_id":"tsku_1","count":2}'
+```
+
+图形化工具可用 Apifox / Postman，方法选 POST、Body 选 raw JSON，粘贴同样的报文即可。
+
+**3. 一键联调脚本**（推荐，自动覆盖成功 + 幂等断言）
+
+```bash
+# 联调模式（不签名）
+BASE_URL=https://douyinspi.onrender.com node test/remote-test.js
+
+# 开启验签后（自动按官方 SHA-256 规则生成签名头）
+BASE_URL=https://douyinspi.onrender.com \
+CLIENT_KEY=你的client_key CLIENT_SECRET=你的client_secret \
+node test/remote-test.js
+```
+
+**4. 查看内存中的订单/券码记录**：配置环境变量 `ADMIN_TOKEN` 后，访问
+`GET /admin/records?token=你设置的token`（未配置时该接口返回 404）。
+
+## 查看线上日志
+
+1. 登录 Render 控制台，进入服务 **douyinspi**；
+2. 左侧菜单点 **Logs**：
+   - 下拉可切换 **Service Logs**（运行日志，即本服务输出的 JSON 日志，含每个请求的路径、状态码、耗时、logid、业务处理结果）和 **Build Logs**（构建/部署日志）；
+   - 点 **Live tail** 可实时滚动跟随，搜索框可按 order_id、logid 等关键字过滤；
+3. 每次请求都会输出一条结构化日志，例如：
+   `{"level":"INFO","message":"pre-create-order success","orderId":"...","extOrderId":"...","logId":"..."}`
+4. 免费实例只保留近期有限的日志，如需长期留存需在 Render 配置日志流集成或升级套餐。
+
 ## 在抖音开放平台配置 SPI 回调
 
 控制台 → 应用详情 → 开发设置 → SPI 回调，添加两个 HTTPS 地址：
